@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StudyFlow &mdash; homework scheduler</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%93%9A</text></svg>">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-300">
+
+<div id="app" class="flex flex-col h-screen overflow-hidden">
+
+  <!-- Top bar -->
+  <header class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur z-30">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">SF</div>
+      <div>
+        <h1 class="font-semibold text-base sm:text-lg leading-none">StudyFlow</h1>
+        <p class="text-[11px] text-slate-400 dark:text-slate-500 leading-none mt-0.5">homework, scheduled around your life</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btn-regenerate" class="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-sm font-medium px-3 py-2 shadow-sm transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36" stroke-linecap="round"/><path d="M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Build my schedule
+      </button>
+      <button id="btn-regenerate-mobile" class="sm:hidden inline-flex items-center justify-center rounded-lg bg-indigo-600 text-white w-9 h-9">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36" stroke-linecap="round"/><path d="M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-dark" class="rounded-lg w-9 h-9 flex items-center justify-center border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-lg">🌙</button>
+      <button id="btn-sidebar-toggle" class="lg:hidden rounded-lg w-9 h-9 flex items-center justify-center border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden relative">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="w-[340px] shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-y-auto p-4 space-y-5 absolute lg:static inset-y-0 left-0 z-20 -translate-x-full lg:translate-x-0 transition-transform duration-200">
+
+      <!-- Stats -->
+      <div class="grid grid-cols-3 gap-2" id="stats-row"></div>
+
+      <!-- At risk banner -->
+      <div id="at-risk-banner" class="hidden rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 text-xs px-3 py-2"></div>
+
+      <!-- Tasks -->
+      <section>
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-semibold text-sm uppercase tracking-wide text-slate-500 dark:text-slate-400">Assignments</h2>
+          <button id="btn-add-task" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 text-xs font-semibold flex items-center gap-1">+ Add</button>
+        </div>
+        <div id="task-list" class="space-y-2"></div>
+      </section>
+
+      <!-- Commitments -->
+      <section>
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-semibold text-sm uppercase tracking-wide text-slate-500 dark:text-slate-400">Weekly commitments</h2>
+          <button id="btn-add-commitment" class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 text-xs font-semibold flex items-center gap-1">+ Add</button>
+        </div>
+        <div id="commitment-list" class="space-y-1.5"></div>
+      </section>
+
+      <!-- Settings -->
+      <section>
+        <button id="btn-toggle-settings" class="w-full flex items-center justify-between font-semibold text-sm uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">
+          <span>Daily rhythm &amp; prefs</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-transform" id="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <form id="settings-form" class="hidden space-y-3 text-sm bg-slate-50 dark:bg-slate-800/60 rounded-lg p-3">
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-xs text-slate-500 dark:text-slate-400">Wake up</span>
+              <input type="time" name="wake_time" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-900 text-sm" />
+            </label>
+            <label class="block">
+              <span class="text-xs text-slate-500 dark:text-slate-400">Bedtime</span>
+              <input type="time" name="sleep_time" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-900 text-sm" />
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-xs text-slate-500 dark:text-slate-400">Focus session (min)</span>
+              <input type="number" min="10" step="5" name="session_length" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-900 text-sm" />
+            </label>
+            <label class="block">
+              <span class="text-xs text-slate-500 dark:text-slate-400">Break (min)</span>
+              <input type="number" min="0" step="5" name="break_length" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-900 text-sm" />
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-xs text-slate-500 dark:text-slate-400">Max study/day (min)</span>
+              <input type="number" min="0" step="15" name="max_daily_study_minutes" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-900 text-sm" />
+            </label>
+            <label class="block">
+              <span class="text-xs text-slate-500 dark:text-slate-400">Plan ahead (days)</span>
+              <input type="number" min="1" max="60" name="horizon_days" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-900 text-sm" />
+            </label>
+          </div>
+          <button type="submit" class="w-full rounded-md bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white text-sm font-medium py-2 transition">Save &amp; rebuild</button>
+        </form>
+      </section>
+
+      <p class="text-[11px] text-slate-400 dark:text-slate-600 pt-2 border-t border-slate-100 dark:border-slate-800">Built with Flask + a earliest-deadline-first scheduling algorithm. Your schedule regenerates whenever you add work or change your routine.</p>
+    </aside>
+    <div id="sidebar-overlay" class="hidden fixed inset-0 bg-black/30 z-10 lg:hidden"></div>
+
+    <!-- Calendar -->
+    <main class="flex-1 overflow-hidden flex flex-col">
+      <div class="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <button id="btn-prev-week" class="rounded-md w-8 h-8 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800">‹</button>
+          <span id="week-label" class="text-sm font-medium min-w-[170px] text-center"></span>
+          <button id="btn-next-week" class="rounded-md w-8 h-8 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800">›</button>
+        </div>
+        <button id="btn-today" class="text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">Today</button>
+      </div>
+      <div class="flex-1 overflow-auto" id="calendar-scroll">
+        <div id="calendar" class="min-w-[760px]"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Task modal -->
+<div id="task-modal" class="hidden fixed inset-0 z-40 items-center justify-center bg-black/40 p-4">
+  <form id="task-form" class="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-sm p-5 space-y-3">
+    <div class="flex items-center justify-between">
+      <h3 class="font-semibold text-base" id="task-modal-title">Add assignment</h3>
+      <button type="button" data-close-modal class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+    </div>
+    <input type="hidden" name="id" />
+    <label class="block text-sm">Title
+      <input required name="title" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" placeholder="Problem Set 4" />
+    </label>
+    <label class="block text-sm">Course
+      <input name="course" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" placeholder="CSE 143" />
+    </label>
+    <div class="grid grid-cols-2 gap-3">
+      <label class="block text-sm">Due date
+        <input required type="date" name="due_date" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+      </label>
+      <label class="block text-sm">Est. hours
+        <input required type="number" min="0.25" step="0.25" name="est_hours" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" placeholder="2" />
+      </label>
+    </div>
+    <label class="block text-sm">Priority
+      <select name="priority" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+      </select>
+    </label>
+    <label class="block text-sm">Notes
+      <textarea name="notes" rows="2" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm"></textarea>
+    </label>
+    <div class="flex justify-between items-center pt-1">
+      <button type="button" id="task-delete-btn" class="hidden text-xs text-red-500 hover:text-red-600 font-medium">Delete</button>
+      <div class="flex gap-2 ml-auto">
+        <button type="button" data-close-modal class="text-sm px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700">Cancel</button>
+        <button type="submit" class="text-sm px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-medium">Save</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Commitment modal -->
+<div id="commitment-modal" class="hidden fixed inset-0 z-40 items-center justify-center bg-black/40 p-4">
+  <form id="commitment-form" class="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-sm p-5 space-y-3">
+    <div class="flex items-center justify-between">
+      <h3 class="font-semibold text-base" id="commitment-modal-title">Add commitment</h3>
+      <button type="button" data-close-modal class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+    </div>
+    <input type="hidden" name="id" />
+    <label class="block text-sm">Title
+      <input required name="title" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" placeholder="Organic Chemistry Lecture" />
+    </label>
+    <label class="block text-sm">Type
+      <select name="category" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
+        <option value="class">Class</option>
+        <option value="work">Work / job</option>
+        <option value="meal">Meal</option>
+        <option value="other">Other commitment</option>
+      </select>
+    </label>
+    <label class="block text-sm">Day
+      <select name="day_of_week" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
+        <option value="0">Monday</option>
+        <option value="1">Tuesday</option>
+        <option value="2">Wednesday</option>
+        <option value="3">Thursday</option>
+        <option value="4">Friday</option>
+        <option value="5">Saturday</option>
+        <option value="6">Sunday</option>
+      </select>
+    </label>
+    <div class="grid grid-cols-2 gap-3">
+      <label class="block text-sm">Start
+        <input required type="time" name="start_time" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+      </label>
+      <label class="block text-sm">End
+        <input required type="time" name="end_time" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+      </label>
+    </div>
+    <label class="block text-sm">Location <span class="text-slate-400">(optional)</span>
+      <input name="location" class="mt-1 w-full rounded-md border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" placeholder="Kane Hall 130" />
+    </label>
+    <div class="flex justify-between items-center pt-1">
+      <button type="button" id="commitment-delete-btn" class="hidden text-xs text-red-500 hover:text-red-600 font-medium">Delete</button>
+      <div class="flex gap-2 ml-auto">
+        <button type="button" data-close-modal class="text-sm px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700">Cancel</button>
+        <button type="submit" class="text-sm px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-medium">Save</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm px-4 py-2 rounded-lg shadow-lg z-50"></div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
